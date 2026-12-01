@@ -28,4 +28,4 @@ CONTENUTO
 NOTE
   - I file MIDI caricati dall'utente restano nella memoria del suo telefono/browser.
   - La libreria condivisa online di Claude non è inclusa: restano i brani inclusi e la memoria locale.
-  - Versione cache attuale: v2.
+  - Versione cache attuale: v4.
