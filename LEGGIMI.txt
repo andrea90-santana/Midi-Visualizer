@@ -1,0 +1,31 @@
+VISUALIZZATORE MIDI - app installabile (PWA)
+
+CONTENUTO
+  index.html            il programma (con i brani inclusi)
+  manifest.webmanifest  nome, colori e icone dell'app
+  sw.js                 funzionamento offline
+  icon-180/192/512.png  icone
+
+1) PUBBLICARE (una volta sola, gratis)
+  La PWA funziona solo da un indirizzo https, non da un file aperto dal computer.
+  Il modo più semplice:
+  - Netlify Drop (app.netlify.com/drop): trascina l'INTERA cartella (non lo zip) nella pagina.
+    Ti dà subito un indirizzo https://...netlify.app.
+  - In alternativa GitHub Pages o Cloudflare Pages: carica i 6 file nella stessa cartella.
+  Importante: i file devono stare tutti nella stessa cartella, con questi nomi.
+
+2) INSTALLARE SUL TELEFONO
+  Android (Chrome): apri l'indirizzo, menu ⋮ > "Installa app" (o "Aggiungi a schermata Home").
+  iPhone (Safari): apri l'indirizzo, tasto Condividi > "Aggiungi alla schermata Home".
+  Da quel momento ha la sua icona, si apre a schermo intero e funziona anche senza internet
+  dopo la prima apertura.
+
+3) AGGIORNARE I BRANI O IL PROGRAMMA
+  Sostituisci i file sul sito con la versione nuova (stesso indirizzo).
+  Se cambi qualcosa, aumenta il numero in sw.js (riga 1: 'midi-viz-v1' -> 'midi-viz-v2'),
+  così i telefoni scaricano subito la versione nuova. L'app si aggiorna alla riapertura successiva.
+
+NOTE
+  - I file MIDI caricati dall'utente restano nella memoria del suo telefono/browser.
+  - La libreria condivisa online di Claude non è inclusa: restano i brani inclusi e la memoria locale.
+  - Versione cache attuale: v2.
