@@ -53,7 +53,7 @@ svg{width:100%;height:auto}
   <button id="play" class="p">▶ Play</button>
   <button id="rst">⏮</button>
   <input id="seek" type="range" min="0" max="1000" value="0">
-  <label><input id="snd" type="checkbox" checked> suono</label>
+  <label><input id="snd" type="checkbox" checked> suono</label><label style="display:inline-flex;align-items:center;gap:4px" title="Volume">🔊<input id="vol" type="range" min="0" max="100" value="80" aria-label="Volume" style="width:100px"></label>
   <label><input id="clr" type="checkbox"> colori note</label>
 </div>
 <div class="main">
@@ -117,17 +117,28 @@ function setShift(s){shift=s;
 function seek(t){time=Math.max(0,t);beatIdx=Math.ceil(time/(60/baseBpm)-1e-6);idx=notes.findIndex(n=>n.t>=time);if(idx<0)idx=notes.length}
 
 /* ---------- audio ---------- */
+/* ---------- audio: sblocco per smartphone ---------- */
+let kick=null,master=null;
+const vg=()=>1.5*Math.pow($('vol').value/100,2);
+function ensureAudio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=vg();master.connect(ac.destination)}if(ac.state!=='running')ac.resume()}
+function silentWav(){const n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
+  try{ensureAudio();const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(_){}
+  try{if(!kick){kick=new Audio(silentWav());kick.loop=true;kick.volume=.01}kick.play().catch(()=>{})}catch(_){}}
 function beep(m,d){
-  if(!$('snd').checked)return;ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(!$('snd').checked)return;ensureAudio();
   const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime,sp=spd();d=Math.max(.08,d/sp);
   o.type='sine';o.frequency.value=440*Math.pow(2,(m-69)/12);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.03);g.gain.setValueAtTime(.25,t+d-.05);g.gain.linearRampToValueAtTime(0,t+d);
-  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.setValueAtTime(.35,t+d-.05);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g).connect(master);o.start(t);o.stop(t+d+.02)}
 
 /* ---------- metronomo ---------- */
-function click(acc){ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+function click(acc){ensureAudio();
   const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=acc?1500:1000;
-  g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)}
+  g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(master);o.start(t);o.stop(t+.06)}
 function flash(){const b=$('beat');b.style.opacity=1;setTimeout(()=>b.style.opacity=.25,90)}
 
 /* ---------- recorder svg ---------- */
@@ -268,7 +279,7 @@ async function openSong(v){try{let buf;
   catch(_){note('Impossibile aprire il brano.',1)}}
 
 /* ---------- UI ---------- */
-$('play').onclick=()=>{playing=!playing;if(playing&&time>=dur)seek(0);cnt=playing&&$('pre').checked?{t0:performance.now(),n:0}:null;if(ac&&ac.state==='suspended')ac.resume();ac=ac||new (window.AudioContext||window.webkitAudioContext)();$('play').textContent=playing?'⏸ Pausa':'▶ Play'};
+$('play').onclick=()=>{playing=!playing;if(playing&&time>=dur)seek(0);cnt=playing&&$('pre').checked?{t0:performance.now(),n:0}:null;unlockAudio();$('play').textContent=playing?'⏸ Pausa':'▶ Play'};
 $('rst').onclick=()=>seek(0);
 $('seek').oninput=e=>seek(e.target.value/1000*dur);
 $('trk').onchange=e=>pick(+e.target.value);
@@ -278,6 +289,9 @@ $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
 $('ins').onchange=e=>setIns(e.target.value);
 $('clr').onchange=e=>{colorOn=e.target.checked};
 $('lib').onchange=e=>{const n=e.target.value;if(n)openSong(n)};
+addEventListener('pointerdown',unlockAudio,{once:true});
+$('vol').oninput=()=>{if(master)master.gain.value=vg()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume()});
 fit();setIns('flauto');setTracks([]);libList('b:0');openSong('b:0');libShared();requestAnimationFrame(loop);
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
